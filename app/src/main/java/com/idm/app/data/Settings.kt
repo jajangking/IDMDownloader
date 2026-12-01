@@ -9,7 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 data class AppSettings(
     val segments: Int = 4,
     val maxConcurrent: Int = 3,
-    val wifiOnly: Boolean = false
+    val wifiOnly: Boolean = false,
+    /** HTTP tidak terenkripsi; hanya diizinkan setelah pengguna mengaktifkannya secara eksplisit. */
+    val allowHttp: Boolean = false
 )
 
 class Settings(context: Context) {
@@ -24,7 +26,8 @@ class Settings(context: Context) {
     private fun load(): AppSettings = AppSettings(
         segments = prefs.getInt(KEY_SEGMENTS, 4).coerceIn(1, 16),
         maxConcurrent = prefs.getInt(KEY_CONCURRENT, 3).coerceIn(1, 6),
-        wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, false)
+        wifiOnly = prefs.getBoolean(KEY_WIFI_ONLY, false),
+        allowHttp = prefs.getBoolean(KEY_ALLOW_HTTP, false)
     )
 
     fun setSegments(value: Int) = save(KEY_SEGMENTS, value.coerceIn(1, 16))
@@ -33,6 +36,11 @@ class Settings(context: Context) {
 
     fun setWifiOnly(value: Boolean) {
         prefs.edit().putBoolean(KEY_WIFI_ONLY, value).apply()
+        publish()
+    }
+
+    fun setAllowHttp(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_HTTP, value).apply()
         publish()
     }
 
@@ -49,5 +57,6 @@ class Settings(context: Context) {
         const val KEY_SEGMENTS = "segments"
         const val KEY_CONCURRENT = "concurrent"
         const val KEY_WIFI_ONLY = "wifi_only"
+        const val KEY_ALLOW_HTTP = "allow_http"
     }
 }

@@ -1,6 +1,7 @@
 package com.idm.app.download
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -16,6 +17,7 @@ import com.idm.app.data.DownloadStatus
 import com.idm.app.receiver.DownloadActionReceiver
 import com.idm.app.ui.MainActivity
 import com.idm.app.util.UrlUtils
+import java.util.Locale
 
 class NotificationHelper(private val context: Context) {
 
@@ -32,14 +34,14 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
-    fun canPost(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-
+    @SuppressLint("MissingPermission") // Pengecekan izin ada di baris di bawah; notify juga dilindungi runCatching.
     fun post(id: Int, notification: android.app.Notification) {
-        if (!canPost()) return
-        manager.notify(id, notification)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        // Izin bisa dicabut antara pengecekan dan pemanggilan; jangan sampai service crash.
+        runCatching { manager.notify(id, notification) }
     }
 
     fun cancel(id: Int) = manager.cancel(id)
@@ -52,13 +54,15 @@ class NotificationHelper(private val context: Context) {
             context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val names = active.take(3).joinToString(", ") { it.fileName }
+        val summary = if (active.isEmpty()) {
+            context.getString(R.string.summary_ready)
+        } else {
+            context.resources.getQuantityString(R.plurals.summary_active, active.size, active.size, names)
+        }
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(
-                if (active.isEmpty()) "Siap mengunduh"
-                else "${active.size} unduhan: $names"
-            )
+            .setContentText(summary)
             .setContentIntent(pi)
             .setOngoing(active.isNotEmpty())
             .setOnlyAlertOnce(true)
@@ -80,13 +84,19 @@ class NotificationHelper(private val context: Context) {
             ((item.downloadedBytes * 100) / item.totalBytes).coerceIn(0, 100).toInt()
         } else 0
 
+        val totalText = if (item.totalBytes > 0) {
+            formatBytes(item.totalBytes)
+        } else {
+            context.getString(R.string.unknown_size)
+        }
         val statusText = when (item.status) {
-            DownloadStatus.RUNNING -> "${formatSpeed(item.speedBps)} · ${formatBytes(item.downloadedBytes)} / ${
-                if (item.totalBytes > 0) formatBytes(item.totalBytes) else "?"
-            }"
-            DownloadStatus.QUEUED -> "Dalam antrean · prioritas ${item.priority}"
-            DownloadStatus.PAUSED -> "Dijeda · ${formatBytes(item.downloadedBytes)}"
-            DownloadStatus.FAILED -> item.error ?: "Gagal"
+            DownloadStatus.RUNNING -> context.getString(
+                R.string.running_speed,
+                formatSpeed(item.speedBps), formatBytes(item.downloadedBytes), totalText
+            )
+            DownloadStatus.QUEUED -> context.getString(R.string.queued_priority, item.priority)
+            DownloadStatus.PAUSED -> context.getString(R.string.paused_bytes, formatBytes(item.downloadedBytes))
+            DownloadStatus.FAILED -> item.error ?: context.getString(R.string.status_failed)
             else -> item.fileName
         }
 
@@ -108,18 +118,18 @@ class NotificationHelper(private val context: Context) {
 
         if (item.status == DownloadStatus.RUNNING || item.status == DownloadStatus.QUEUED) {
             builder.addAction(
-                R.drawable.ic_action_pause, "Jeda",
+                R.drawable.ic_action_pause, context.getString(R.string.pause),
                 actionPending(DownloadActionReceiver.ACTION_PAUSE, item.id, item.id.toInt() * 3 + 1)
             )
         }
         if (item.status == DownloadStatus.PAUSED || item.status == DownloadStatus.FAILED) {
             builder.addAction(
-                R.drawable.ic_action_play, "Lanjutkan",
+                R.drawable.ic_action_play, context.getString(R.string.resume),
                 actionPending(DownloadActionReceiver.ACTION_RESUME, item.id, item.id.toInt() * 3 + 2)
             )
         }
         builder.addAction(
-            R.drawable.ic_action_cancel, "Batalkan",
+            R.drawable.ic_action_cancel, context.getString(R.string.cancel),
             actionPending(DownloadActionReceiver.ACTION_CANCEL, item.id, item.id.toInt() * 3 + 3)
         )
 
@@ -144,10 +154,10 @@ class NotificationHelper(private val context: Context) {
         fun formatBytes(bytes: Long): String {
             if (bytes < 1024) return "$bytes B"
             val kb = bytes / 1024.0
-            if (kb < 1024) return "%.1f KB".format(kb)
+            if (kb < 1024) return "%.1f KB".format(Locale.US, kb)
             val mb = kb / 1024.0
-            if (mb < 1024) return "%.1f MB".format(mb)
-            return "%.2f GB".format(mb / 1024.0)
+            if (mb < 1024) return "%.1f MB".format(Locale.US, mb)
+            return "%.2f GB".format(Locale.US, mb / 1024.0)
         }
 
         fun formatSpeed(bps: Long): String = if (bps <= 0) "0 B/s" else "${formatBytes(bps)}/s"

@@ -1,7 +1,9 @@
 package com.idm.app.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -41,9 +43,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.idm.app.data.AppSettings
+import com.idm.app.R
 import com.idm.app.data.DownloadEntity
 import com.idm.app.data.DownloadStatus
 import com.idm.app.download.NotificationHelper.Companion.formatBytes
@@ -72,7 +75,11 @@ fun HomeScreen(vm: DownloadViewModel) {
         }
     }
 
-    val titles = listOf("Aktif", "Selesai", "Lainnya")
+    val titles = listOf(
+        stringResource(R.string.tab_active),
+        stringResource(R.string.tab_done),
+        stringResource(R.string.tab_other)
+    )
     val visible = when (tab) {
         0 -> downloads.filter {
             it.status in setOf(
@@ -87,20 +94,29 @@ fun HomeScreen(vm: DownloadViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("IDM Downloader") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = { vm.clearFinished() }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Hapus yang selesai")
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.clear_finished)
+                        )
                     }
                     IconButton(onClick = { showSettings = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Pengaturan")
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.settings)
+                        )
                     }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { initialUrl = ""; showAdd = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Tambah unduhan")
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = stringResource(R.string.add_download)
+                )
             }
         }
     ) { padding ->
@@ -117,10 +133,13 @@ fun HomeScreen(vm: DownloadViewModel) {
             if (visible.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Belum ada unduhan", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.empty_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Tekan tombol + atau bagikan tautan dari browser.",
+                            stringResource(R.string.empty_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -129,9 +148,7 @@ fun HomeScreen(vm: DownloadViewModel) {
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        horizontal = 8.dp, vertical = 8.dp
-                    )
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                 ) {
                     items(visible, key = { it.id }) { item ->
                         DownloadItem(item = item, vm = vm)
@@ -144,6 +161,7 @@ fun HomeScreen(vm: DownloadViewModel) {
     if (showAdd) {
         AddDownloadDialog(
             initialUrl = initialUrl,
+            allowHttp = settings.allowHttp,
             onDismiss = { showAdd = false; initialUrl = "" },
             onAdd = { url, name, priority -> vm.add(url, name, priority) }
         )
@@ -154,7 +172,8 @@ fun HomeScreen(vm: DownloadViewModel) {
             onDismiss = { showSettings = false },
             onSegments = vm::setSegments,
             onConcurrent = vm::setConcurrent,
-            onWifiOnly = vm::setWifiOnly
+            onWifiOnly = vm::setWifiOnly,
+            onAllowHttp = vm::setAllowHttp
         )
     }
 }
@@ -167,15 +186,15 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
     } else 0f
 
     val statusText = when (item.status) {
-        DownloadStatus.QUEUED -> "Dalam antrean"
-        DownloadStatus.RUNNING -> "Mengunduh"
-        DownloadStatus.PAUSED -> "Dijeda"
-        DownloadStatus.COMPLETED -> "Selesai"
-        DownloadStatus.FAILED -> "Gagal"
-        DownloadStatus.CANCELLED -> "Dibatalkan"
+        DownloadStatus.QUEUED -> stringResource(R.string.status_queued)
+        DownloadStatus.RUNNING -> stringResource(R.string.status_running)
+        DownloadStatus.PAUSED -> stringResource(R.string.status_paused)
+        DownloadStatus.COMPLETED -> stringResource(R.string.status_completed)
+        DownloadStatus.FAILED -> stringResource(R.string.status_failed)
+        DownloadStatus.CANCELLED -> stringResource(R.string.status_cancelled)
     }
     val sizeText = if (item.totalBytes > 0) {
-        "${formatBytes(item.downloadedBytes)} / ${formatBytes(item.totalBytes)}"
+        stringResource(R.string.size_pair, formatBytes(item.downloadedBytes), formatBytes(item.totalBytes))
     } else formatBytes(item.downloadedBytes)
 
     Card(
@@ -190,7 +209,7 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
                     modifier = Modifier.weight(1f)
                 )
                 Text(
-                    "P${item.priority}",
+                    stringResource(R.string.priority_value, item.priority),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -208,8 +227,13 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
             )
             Spacer(Modifier.height(6.dp))
             val detail = if (item.status == DownloadStatus.RUNNING && item.speedBps > 0) {
-                "$statusText · $sizeText · ${formatSpeed(item.speedBps)}"
-            } else "$statusText · $sizeText"
+                stringResource(
+                    R.string.detail_speed,
+                    statusText, sizeText, formatSpeed(item.speedBps)
+                )
+            } else {
+                stringResource(R.string.detail_plain, statusText, sizeText)
+            }
             Text(detail, style = MaterialTheme.typography.bodySmall)
             if (!item.error.isNullOrBlank()) {
                 Text(
@@ -219,33 +243,38 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
                     maxLines = 2
                 )
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 when (item.status) {
-                    DownloadStatus.RUNNING, DownloadStatus.QUEUED -> IconButton(onClick = { vm.pause(item.id) }) {
-                        Icon(Icons.Default.Pause, contentDescription = "Jeda")
-                    }
-                    DownloadStatus.PAUSED, DownloadStatus.FAILED -> IconButton(onClick = { vm.resume(item.id) }) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = "Lanjutkan")
-                    }
+                    DownloadStatus.RUNNING, DownloadStatus.QUEUED ->
+                        IconButton(onClick = { vm.pause(item.id) }) {
+                            Icon(Icons.Default.Pause, contentDescription = stringResource(R.string.pause))
+                        }
+                    DownloadStatus.PAUSED, DownloadStatus.FAILED ->
+                        IconButton(onClick = { vm.resume(item.id) }) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.resume))
+                        }
                     else -> Unit
                 }
                 if (item.status == DownloadStatus.FAILED) {
                     IconButton(onClick = { vm.retry(item.id) }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Coba lagi")
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.retry))
                     }
                 }
                 if (item.status != DownloadStatus.COMPLETED && item.status != DownloadStatus.CANCELLED) {
                     IconButton(onClick = { vm.cancel(item.id) }) {
-                        Icon(Icons.Default.Close, contentDescription = "Batalkan")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
                     }
                 }
                 if (item.status == DownloadStatus.COMPLETED) {
                     IconButton(onClick = { openDownloadedFile(context, item) }) {
-                        Icon(Icons.Default.OpenInNew, contentDescription = "Buka")
+                        Icon(
+                            Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = stringResource(R.string.open)
+                        )
                     }
                 }
                 IconButton(onClick = { vm.delete(item.id) }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Hapus")
+                    Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                 }
             }
         }

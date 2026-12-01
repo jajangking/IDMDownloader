@@ -23,4 +23,33 @@
     <string name="concurrent_title">Unduhan bersamaan</string>
     <string name="wifi_only_title">Unduh hanya via Wi-Fi</string>
     <string name="notification_permission_desc">Izin notifikasi diperlukan untuk menampilkan progres unduhan.</string>
+    <string name="clear_finished">Hapus yang selesai</string>
+    <string name="done">Selesai</string>
+
+    <string name="status_queued">Dalam antrean</string>
+    <string name="status_running">Mengunduh</string>
+    <string name="status_paused">Dijeda</string>
+    <string name="status_completed">Selesai</string>
+    <string name="status_failed">Gagal</string>
+    <string name="status_cancelled">Dibatalkan</string>
+    <string name="priority_value">P%1$d</string>
+    <string name="size_pair">%1$s / %2$s</string>
+    <string name="detail_plain">%1$s · %2$s</string>
+    <string name="detail_speed">%1$s · %2$s · %3$s</string>
+
+    <string name="summary_ready">Siap mengunduh</string>
+    <plurals name="summary_active">
+        <item quantity="other">%1$d unduhan: %2$s</item>
+    </plurals>
+    <string name="queued_priority">Dalam antrean · prioritas %1$d</string>
+    <string name="running_speed">%1$s · %2$s / %3$s</string>
+    <string name="paused_bytes">Dijeda · %1$s</string>
+    <string name="unknown_size">?</string>
+
+    <string name="invalid_url">URL tidak valid</string>
+    <string name="http_warning">HTTP tidak terenkripsi. Aktifkan izin HTTP di Pengaturan.</string>
+    <string name="allow_http_title">Izinkan HTTP (tidak aman)</string>
+    <string name="allow_http_desc">Nonaktif secara default. Aktifkan hanya untuk sumber tepercaya.</string>
+    <string name="file_not_found">File tidak ditemukan</string>
+    <string name="no_app_to_open">Tidak ada aplikasi untuk membuka file ini</string>
 </resources>

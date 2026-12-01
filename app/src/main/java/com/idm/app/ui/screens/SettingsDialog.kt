@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.idm.app.R
 import com.idm.app.data.AppSettings
 
 @Composable
@@ -21,14 +24,15 @@ fun SettingsDialog(
     onDismiss: () -> Unit,
     onSegments: (Int) -> Unit,
     onConcurrent: (Int) -> Unit,
-    onWifiOnly: (Boolean) -> Unit
+    onWifiOnly: (Boolean) -> Unit,
+    onAllowHttp: (Boolean) -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pengaturan") },
+        title = { Text(stringResource(R.string.settings)) },
         text = {
             Column {
-                Text("Segmen per unduhan", modifier = Modifier.padding(bottom = 4.dp))
+                Text(stringResource(R.string.segments_title), modifier = Modifier.padding(bottom = 4.dp))
                 Row {
                     listOf(1, 2, 4, 8, 16).forEach { value ->
                         FilterChip(
@@ -39,7 +43,10 @@ fun SettingsDialog(
                         )
                     }
                 }
-                Text("Unduhan bersamaan", modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                Text(
+                    stringResource(R.string.concurrent_title),
+                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                )
                 Row {
                     listOf(1, 2, 3, 4, 5).forEach { value ->
                         FilterChip(
@@ -54,11 +61,29 @@ fun SettingsDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
                 ) {
-                    Text("Unduh hanya via Wi-Fi", modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.wifi_only_title), modifier = Modifier.weight(1f))
                     Switch(checked = settings.wifiOnly, onCheckedChange = onWifiOnly)
                 }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                ) {
+                    Text(stringResource(R.string.allow_http_title), modifier = Modifier.weight(1f))
+                    Switch(checked = settings.allowHttp, onCheckedChange = onAllowHttp)
+                }
+                Text(
+                    stringResource(R.string.allow_http_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    stringResource(R.string.notification_permission_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Selesai") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } }
     )
 }

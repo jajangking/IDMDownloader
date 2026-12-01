@@ -24,6 +24,24 @@ object UrlUtils {
         }
     }
 
+    /** Validasi dasar sebelum URL masuk antrean (jangan sampai task gagal karena URL kosong). */
+    fun isValidUrl(input: String): Boolean {
+        val trimmed = input.trim()
+        // Skema selain http/https harus ditolak sebelum normalize() menambahkan https://.
+        val hasScheme = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").find(trimmed) != null
+        if (hasScheme && !trimmed.startsWith("http://", true) &&
+            !trimmed.startsWith("https://", true)
+        ) return false
+        if (trimmed.isBlank() || trimmed.any { it.isWhitespace() }) return false
+        return runCatching {
+            val url = java.net.URL(normalize(trimmed))
+            (url.protocol.equals("http", true) || url.protocol.equals("https", true)) &&
+                url.host.isNotBlank()
+        }.getOrDefault(false)
+    }
+
+    fun isHttp(url: String): Boolean = url.startsWith("http://", true)
+
     fun host(url: String): String = runCatching { java.net.URL(url).host }.getOrDefault(url)
 
     /** Nama file dari path URL; fallback ke "download". */

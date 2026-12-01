@@ -29,6 +29,7 @@ class DownloadCoordinator(
     private val dao: DownloadDao,
     private val client: OkHttpClient,
     private val settings: Settings,
+    private val notifier: NotificationHelper,
     val files: FileUtils
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -41,8 +42,12 @@ class DownloadCoordinator(
 
     suspend fun enqueue(urlInput: String, nameInput: String?, priority: Int): Long {
         val url = UrlUtils.normalize(urlInput)
+        require(UrlUtils.isValidUrl(url)) { "URL tidak valid" }
+        require(!UrlUtils.isHttp(url) || settings.current.allowHttp) {
+            "HTTP tidak diizinkan. Aktifkan di Pengaturan."
+        }
         val base = if (nameInput.isNullOrBlank()) UrlUtils.nameFromUrl(url) else UrlUtils.sanitize(nameInput)
-        val fileName = files.uniqueName(base)
+        val fileName = uniqueNameForNew(base)
         val entity = DownloadEntity(
             url = url,
             fileName = fileName,
@@ -57,8 +62,23 @@ class DownloadCoordinator(
         return id
     }
 
+    /** Nama unik terhadap file di disk dan entri database (unduhan yang masih antre belum punya file). */
+    private suspend fun uniqueNameForNew(base: String): String {
+        val dot = base.lastIndexOf('.')
+        val stem = if (dot > 0) base.substring(0, dot) else base
+        val ext = if (dot > 0) base.substring(dot) else ""
+        for (i in 0 until 1_000) {
+            val candidate = if (i == 0) base else "$stem ($i)$ext"
+            val path = File(files.downloadsDir, candidate).absolutePath
+            val fileExists = File(path).exists() || File("$path.part").exists()
+            val dbConflict = dao.countNameConflicts(path, candidate, 0L) > 0
+            if (!fileExists && !dbConflict) return candidate
+        }
+        return files.uniqueName(base)
+    }
+
     fun pause(id: Long) = scope.launch {
-        tasks[id]?.stop()
+        tasks[id]?.stopAndWait()
         dao.updateStatus(id, DownloadStatus.PAUSED, null)
         changed()
     }
@@ -72,28 +92,30 @@ class DownloadCoordinator(
     }
 
     fun cancel(id: Long) = scope.launch {
-        tasks[id]?.stop()
+        tasks[id]?.stopAndWait()
         val item = dao.getById(id) ?: return@launch
         dao.updateStatus(id, DownloadStatus.CANCELLED, null)
         dao.deleteSegments(id)
         files.deleteFiles(item.filePath)
+        notifier.cancel(NotificationHelper.notificationId(id))
         changed()
     }
 
     fun retry(id: Long) = scope.launch {
         val item = dao.getById(id) ?: return@launch
         if (item.status == DownloadStatus.COMPLETED) return@launch
-        tasks[id]?.stop()
+        tasks[id]?.stopAndWait()
         dao.updateStatus(id, DownloadStatus.QUEUED, null)
         changed()
         startService()
     }
 
     fun delete(id: Long) = scope.launch {
-        tasks[id]?.stop()
+        tasks[id]?.stopAndWait()
         val item = dao.getById(id) ?: return@launch
         files.deleteFiles(item.filePath)
         dao.delete(item)
+        notifier.cancel(NotificationHelper.notificationId(id))
         changed()
     }
 
@@ -102,9 +124,10 @@ class DownloadCoordinator(
             it.status == DownloadStatus.COMPLETED || it.status == DownloadStatus.CANCELLED
         }
         removable.forEach {
-            tasks[it.id]?.stop()
+            tasks[it.id]?.stopAndWait()
             files.deleteFiles(it.filePath)
             dao.delete(it)
+            notifier.cancel(NotificationHelper.notificationId(it.id))
         }
         changed()
     }

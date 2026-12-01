@@ -24,5 +24,5 @@ class AppContainer(app: Application) {
     val settings = Settings(app)
     val files = FileUtils(app)
     val notifier = NotificationHelper(app)
-    val coordinator = DownloadCoordinator(app, dao, DownloadCoordinator.httpClient(), settings, files)
+    val coordinator = DownloadCoordinator(app, dao, DownloadCoordinator.httpClient(), settings, notifier, files)
 }

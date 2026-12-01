@@ -96,6 +96,13 @@ interface DownloadDao {
     @Query("SELECT COUNT(*) FROM downloads WHERE status IN ('QUEUED','RUNNING')")
     suspend fun countPending(): Int
 
+    /** Dipakai agar dua unduhan tidak memakai path/nama file yang sama. */
+    @Query(
+        "SELECT COUNT(*) FROM downloads WHERE id != :excludeId " +
+            "AND (file_path = :path OR file_name = :name)"
+    )
+    suspend fun countNameConflicts(path: String, name: String, excludeId: Long): Int
+
     @Query("DELETE FROM downloads")
     suspend fun clearAll()
 }

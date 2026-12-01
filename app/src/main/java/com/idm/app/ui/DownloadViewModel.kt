@@ -29,7 +29,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun add(url: String, name: String?, priority: Int) = viewModelScope.launch {
-        coordinator.enqueue(url, name, priority)
+        runCatching { coordinator.enqueue(url, name, priority) }
     }
 
     fun pause(id: Long) = coordinator.pause(id)
@@ -51,6 +51,11 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setWifiOnly(value: Boolean) {
         container.settings.setWifiOnly(value)
+        coordinator.settingsChanged()
+    }
+
+    fun setAllowHttp(value: Boolean) {
+        container.settings.setAllowHttp(value)
         coordinator.settingsChanged()
     }
 }

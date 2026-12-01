@@ -9,6 +9,7 @@ import com.idm.app.util.FileUtils
 import com.idm.app.util.SpeedTracker
 import com.idm.app.util.UrlUtils
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,18 +43,32 @@ class DownloadTask(
     private val calls = Collections.synchronizedList(mutableListOf<Call>())
     private val speed = SpeedTracker()
 
+    /** Selesai setelah status akhir ditulis, dipakai agar pembatalan tidak race dengan coordinator. */
+    private val finished = CompletableDeferred<Unit>()
+
     @Volatile
     private var stopped = false
 
     fun start(): Job {
         val scope = CoroutineScope(job + Dispatchers.IO)
-        return scope.launch { run() }.also { it.invokeOnCompletion { onFinished(entity.id) } }
+        val launched = scope.launch { run() }
+        launched.invokeOnCompletion {
+            finished.complete(Unit)
+            onFinished(entity.id)
+        }
+        return launched
     }
 
     fun stop() {
         stopped = true
         job.cancel()
         synchronized(calls) { calls.toList() }.forEach { runCatching { it.cancel() } }
+    }
+
+    /** Hentikan task dan tunggu `finally` selesai menulis status sebelum status ditimpa panggilan. */
+    suspend fun stopAndWait() {
+        stop()
+        finished.await()
     }
 
     private data class Meta(
@@ -79,9 +94,11 @@ class DownloadTask(
             if (!part.exists() && entity.downloadedBytes <= 0L) {
                 val suggested = meta.fileName?.let { UrlUtils.sanitize(it) }
                 if (suggested != null && suggested != entity.fileName) {
-                    val newName = fileUtils.uniqueName(suggested)
-                    val newPath = File(fileUtils.downloadsDir, newName).absolutePath
-                    entity = entity.copy(fileName = newName, filePath = newPath)
+                    val newName = reserveName(suggested)
+                    if (newName != null) {
+                        val newPath = File(fileUtils.downloadsDir, newName).absolutePath
+                        entity = entity.copy(fileName = newName, filePath = newPath)
+                    }
                 }
             }
 
@@ -105,7 +122,7 @@ class DownloadTask(
             val segments = dao.getSegments(entity.id)
             coroutineScope {
                 segments.map { segment ->
-                    launch(Dispatchers.IO) { downloadSegment(segment, meta.length) }
+                    launch(Dispatchers.IO) { downloadSegment(segment, meta) }
                 }.joinAll()
             }
 
@@ -172,12 +189,15 @@ class DownloadTask(
             }
             val rangeOk = response.code == 206
             val contentRange = response.header("Content-Range")
-            val length = contentRange?.substringAfterLast('/', "")
-                ?.toLongOrNull()
-                ?.takeIf { it > 0 }
-                ?: response.header("Content-Length")?.toLongOrNull()
-                    ?.let { if (rangeOk && it > 0) it + 2 else it }
-                    ?: -1L
+            val totalFromRange = contentRange?.substringAfterLast('/', "")?.toLongOrNull()
+            val length = when {
+                totalFromRange != null && totalFromRange > 0 -> totalFromRange
+                // `bytes 0-1/*`: server mendukung Range tetapi total ukurannya tidak diketahui.
+                contentRange?.endsWith("/*") == true -> -1L
+                // 206 tanpa Content-Range yang bisa dipakai juga tidak bisa dipastikan totalnya.
+                rangeOk -> -1L
+                else -> response.header("Content-Length")?.toLongOrNull() ?: -1L
+            }
 
             Meta(
                 length = length,
@@ -217,7 +237,22 @@ class DownloadTask(
         dao.insertSegments(list)
     }
 
-    private suspend fun downloadSegment(segment: SegmentEntity, total: Long) {
+    /** Cari nama yang belum dipakai file di disk MAUPUN entri lain di database. */
+    private suspend fun reserveName(base: String): String? {
+        val dot = base.lastIndexOf('.')
+        val stem = if (dot > 0) base.substring(0, dot) else base
+        val ext = if (dot > 0) base.substring(dot) else ""
+        for (i in 0 until 1_000) {
+            val candidate = if (i == 0) base else "$stem ($i)$ext"
+            val path = File(fileUtils.downloadsDir, candidate).absolutePath
+            val fileExists = File(path).exists() || File("$path.part").exists()
+            val dbConflict = dao.countNameConflicts(path, candidate, entity.id) > 0
+            if (!fileExists && !dbConflict) return candidate
+        }
+        return null
+    }
+
+    private suspend fun downloadSegment(segment: SegmentEntity, meta: Meta) {
         if (stopped) return
 
         val part = fileUtils.partFile(entity.filePath)
@@ -235,16 +270,28 @@ class DownloadTask(
             if (response.code !in 200..299) {
                 throw IOException("Segmen ${segment.index}: HTTP ${response.code}")
             }
-            // Server mengabaikan Range -> unduhan paralel tidak aman.
-            if (response.code == 200 && from > 0) {
+            // Server mengabaikan Range -> unduhan paralel/resume tidak aman.
+            // Khusus server tanpa Range (meta.ranges = false), segmen 0 boleh menerima 200 penuh.
+            if (response.code == 200 && (from > 0 || meta.ranges)) {
                 throw IOException("Server tidak mendukung HTTP Range. Set segmen = 1 di Pengaturan.")
+            }
+            // 206 dengan offset berbeda dari yang diminta berarti data akan ditulis di posisi salah.
+            if (response.code == 206) {
+                val actualStart = response.header("Content-Range")
+                    ?.substringAfter("bytes ", "")
+                    ?.substringBefore('-')
+                    ?.trim()
+                    ?.toLongOrNull()
+                if (actualStart != null && actualStart != from) {
+                    throw IOException("Server mengabaikan offset Range pada segmen ${segment.index}")
+                }
             }
 
             var skip = 0L
             val input = response.body?.byteStream() ?: throw IOException("Respons tubuh kosong")
 
             RandomAccessFile(part, "rw").use { raf ->
-                if (total > 0 && raf.length() < total) raf.setLength(total)
+                if (meta.length > 0 && raf.length() < meta.length) raf.setLength(meta.length)
 
                 val buffer = ByteArray(64 * 1024)
                 var lastSaved = local

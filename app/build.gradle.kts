@@ -38,6 +38,12 @@ android {
     buildFeatures {
         compose = true
     }
+
+    lint {
+        abortOnError = true
+        // Versi dependency sengaja dikunci agar kompatibel dengan Kotlin 2.0.21 / AGP 8.6.1.
+        disable += "GradleDependency"
+    }
 }
 
 // Room 2.6.1 membundel sqlite-jdbc lama yang tidak punya native library aarch64.
@@ -71,6 +77,8 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
