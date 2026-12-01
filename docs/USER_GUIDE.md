@@ -71,18 +71,24 @@ Perubahan segmen berlaku untuk unduhan baru; unduhan lama mempertahankan jumlah 
 
 ## Lokasi file
 
-File disimpan di folder khusus aplikasi:
+File selesai disimpan di folder publik:
 
 ```
-/Android/data/com.idm.app/files/Download/
+/sdcard/Download/IDMDownloader/
 ```
 
-- File selesai: `<nama>.<ekstensi>`
-- File sedang berjalan: `<nama>.<ekstensi>.part`
+- File selesai: `<nama>.<ekstensi>` (langsung terlihat di file manager/galeri).
+- File sedang berjalan: `<nama>.<ekstensi>.part` di folder kerja aplikasi
+  (`/Android/data/com.idm.app/files/Download/`) agar multi-segmen dan resume aman.
+- Saat selesai, file disalin ke folder publik lalu file sementara dihapus.
 - Jika nama sudah ada, aplikasi menambahkan ` (1)`, ` (2)`, dll.
 - Nama juga diambil dari header `Content-Disposition` bila tersedia pada unduhan baru.
 
-Folder ini tidak terlihat di gallery/file manager biasa tanpa akses ke data Android. Gunakan tombol **Buka** di aplikasi, atau salin manual melalui file manager yang mendukung.
+Pada Android 10+ penyalinan memakai MediaStore sehingga tidak perlu izin storage.
+Android 9 ke bawah akan meminta izin penyimpanan saat aplikasi dibuka.
+
+Unduhan lama yang belum ada di folder publik dapat dipindahkan dengan tombol
+**Pindahkan ke folder publik** (ikon bagikan) pada kartu unduhan selesai.
 
 ---
 

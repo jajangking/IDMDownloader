@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.idm.app.R
 import com.idm.app.data.DownloadEntity
@@ -61,6 +63,13 @@ fun HomeScreen(vm: DownloadViewModel) {
     val downloads by vm.downloads.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val sharedUrl by vm.pendingShare.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LaunchedEffect(vm) {
+        vm.messages.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        }
+    }
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -235,6 +244,13 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
                 stringResource(R.string.detail_plain, statusText, sizeText)
             }
             Text(detail, style = MaterialTheme.typography.bodySmall)
+            if (item.status == DownloadStatus.COMPLETED && item.publicUri != null) {
+                Text(
+                    stringResource(R.string.saved_public),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
             if (!item.error.isNullOrBlank()) {
                 Text(
                     item.error,
@@ -263,6 +279,14 @@ private fun DownloadItem(item: DownloadEntity, vm: DownloadViewModel) {
                 if (item.status != DownloadStatus.COMPLETED && item.status != DownloadStatus.CANCELLED) {
                     IconButton(onClick = { vm.cancel(item.id) }) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cancel))
+                    }
+                }
+                if (item.status == DownloadStatus.COMPLETED && item.publicUri == null) {
+                    IconButton(onClick = { vm.exportToPublic(item.id) }) {
+                        Icon(
+                            Icons.Default.DriveFileMove,
+                            contentDescription = stringResource(R.string.move_to_public)
+                        )
                     }
                 }
                 if (item.status == DownloadStatus.COMPLETED) {

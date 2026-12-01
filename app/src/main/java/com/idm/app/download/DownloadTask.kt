@@ -111,6 +111,7 @@ class DownloadTask(
                 ranges = meta.ranges,
                 fileName = entity.fileName,
                 filePath = entity.filePath,
+                publicUri = entity.publicUri,
                 completedAt = null,
                 speed = 0L,
                 error = null
@@ -133,12 +134,38 @@ class DownloadTask(
             if (stopped) return
 
             val finalFile = File(entity.filePath)
-            if (finalFile.exists() && !finalFile.delete()) {
-                throw IOException("Gagal menimpa file yang sudah ada")
+            // Jika percobaan sebelumnya sudah selesai mengunduh tetapi gagal saat ekspor,
+            // file final sudah ada dan `.part` sudah tidak ada.
+            if (part.exists()) {
+                if (finalFile.exists() && !finalFile.delete()) {
+                    throw IOException("Gagal menimpa file yang sudah ada")
+                }
+                if (!part.renameTo(finalFile)) {
+                    throw IOException("Gagal memindahkan file sementara ke folder unduhan")
+                }
             }
-            if (!part.renameTo(finalFile)) {
-                throw IOException("Gagal memindahkan file sementara ke folder unduhan")
+            if (!finalFile.exists()) {
+                throw IOException("File unduhan tidak ditemukan")
             }
+
+            // Salin ke Download/IDMDownloader agar bisa diakses aplikasi lain.
+            val exported = fileUtils.exportToPublic(
+                finalFile, entity.fileName, meta.mime ?: entity.mimeType
+            )
+            if (stopped) {
+                // Dijeda/dibatalkan saat ekspor: buang salinan publik, file staging
+                // tetap disimpan agar bisa dilanjutkan tanpa mengunduh ulang.
+                fileUtils.deletePublic(exported.uri.toString())
+                return
+            }
+            // Salinan publik sudah aman; file staging tidak diperlukan lagi.
+            finalFile.delete()
+
+            entity = entity.copy(
+                fileName = exported.name,
+                publicUri = exported.uri.toString(),
+                mimeType = meta.mime ?: entity.mimeType
+            )
 
             finalStatus = DownloadStatus.COMPLETED
             dao.updateMetadata(
@@ -150,6 +177,7 @@ class DownloadTask(
                 ranges = meta.ranges,
                 fileName = entity.fileName,
                 filePath = entity.filePath,
+                publicUri = entity.publicUri,
                 completedAt = System.currentTimeMillis(),
                 speed = 0L,
                 error = null

@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Hanya Android 9 ke bawah; Android 10+ memakai MediaStore tanpa izin. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <!-- HTTP hanya diperbolehkan setelah pengguna mengaktifkannya di Pengaturan (AppSettings.allowHttp). -->
     <application

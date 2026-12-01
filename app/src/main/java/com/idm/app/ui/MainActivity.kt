@@ -24,9 +24,14 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* Progres tetap tampil di aplikasi walaupun izin ditolak. */ }
 
+    private val storagePermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Jika ditolak, unduhan gagal diekspor dengan pesan yang jelas. */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         askNotificationPermission()
+        askStoragePermission()
         handleIntent(intent)
         setContent {
             IDMDownloaderTheme {
@@ -46,6 +51,16 @@ class MainActivity : ComponentActivity() {
             PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /** Android 10+ memakai MediaStore; izin ini hanya diperlukan di Android 9 ke bawah. */
+    private fun askStoragePermission() {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
     }
 

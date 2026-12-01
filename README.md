@@ -86,13 +86,14 @@ IDMDownloader/
 3. Gunakan tombol **Jeda / Lanjutkan / Batalkan / Hapus / Buka** pada kartu unduhan.
 4. Pengaturan (segmen, konkurensi, Wi-Fi only) ada di ikon roda gigi.
 
-File selesai tersimpan di `Android/data/com.idm.app/files/Download/`.
+File selesai otomatis disimpan di folder publik `Download/IDMDownloader/` dan bisa diakses aplikasi lain/file manager.
 
 ---
 
 ## Batasan
 
-- Folder tujuan adalah folder khusus aplikasi agar tidak memerlukan izin storage. Pemindahan ke folder `Download` publik via MediaStore belum diimplementasikan.
+- Unduhan berjalan memakai file sementara di folder khusus aplikasi (agar multi-segmen/resume aman), lalu disalin ke `Download/IDMDownloader` saat selesai. Android 10+ memakai MediaStore tanpa izin storage; Android 9 ke bawah meminta izin penyimpanan.
+- Unduhan lama yang belum berada di folder publik bisa dipindahkan lewat tombol **Pindahkan ke folder publik** (ikon bagikan) pada kartu unduhan selesai.
 - Server tanpa dukungan HTTP Range otomatis memakai 1 segmen. Jika server mengabaikan header `Range`, set **Segmen = 1**.
 - Penangkapan tautan browser di Android memakai intent *Share* / *VIEW* (bukan extension browser seperti IDM desktop).
 - Progres tersimpan setiap ~1 detik atau 512 KB, sehingga jeda mendadak dapat kehilangan progres < 1 detik terakhir.

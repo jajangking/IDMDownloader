@@ -4,7 +4,7 @@ Fitur yang belum diimplementasikan dan mungkin ditambahkan:
 
 ## Prioritas tinggi
 
-- [ ] Ekspor hasil unduhan ke folder `Download` publik via **MediaStore** (tanpa `MANAGE_EXTERNAL_STORAGE`).
+- [x] Ekspor hasil unduhan ke folder `Download/IDMDownloader` publik via **MediaStore** (tanpa `MANAGE_EXTERNAL_STORAGE`).
 - [ ] Notifikasi unduhan selesai yang lebih kaya (judul file + ukuran + opsi buka).
 - [ ] Retry otomatis dengan backoff saat gagal karena jaringan.
 

@@ -4,8 +4,8 @@ import android.content.Context
 import android.os.Environment
 import java.io.File
 
-class FileUtils(context: Context) {
-    /** Folder unduhan khusus aplikasi: /Android/data/<pkg>/files/Download (tanpa izin storage). */
+class FileUtils(private val context: Context) {
+    /** Folder kerja khusus aplikasi: /Android/data/<pkg>/files/Download (tanpa izin storage). */
     val downloadsDir: File = File(
         context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir,
         ""
@@ -29,8 +29,14 @@ class FileUtils(context: Context) {
 
     fun partFile(finalPath: String): File = File("$finalPath.part")
 
-    fun deleteFiles(path: String) {
+    suspend fun exportToPublic(source: File, fileName: String, mime: String?): ExportedFile =
+        PublicStorage.export(context, source, fileName, mime)
+
+    fun deletePublic(uriString: String?) = PublicStorage.delete(context, uriString)
+
+    fun deleteFiles(path: String, publicUri: String? = null) {
         File(path).delete()
         partFile(path).delete()
+        deletePublic(publicUri)
     }
 }

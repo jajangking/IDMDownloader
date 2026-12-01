@@ -35,6 +35,10 @@ data class DownloadEntity(
     @ColumnInfo(name = "file_path")
     val filePath: String,
 
+    /** URI file hasil ekspor di folder publik (content:// MediaStore atau file:// legacy). */
+    @ColumnInfo(name = "public_uri")
+    val publicUri: String? = null,
+
     @ColumnInfo(name = "total_bytes")
     val totalBytes: Long = -1L,
 

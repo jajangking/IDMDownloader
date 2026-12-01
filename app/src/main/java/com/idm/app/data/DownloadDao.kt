@@ -73,8 +73,8 @@ interface DownloadDao {
     @Query(
         "UPDATE downloads SET status = :status, total_bytes = :total, " +
             "downloaded_bytes = :bytes, mime_type = :mime, supports_ranges = :ranges, " +
-            "file_name = :fileName, file_path = :filePath, completed_at = :completedAt, " +
-            "speed_bps = :speed, error = :error WHERE id = :id"
+            "file_name = :fileName, file_path = :filePath, public_uri = :publicUri, " +
+            "completed_at = :completedAt, speed_bps = :speed, error = :error WHERE id = :id"
     )
     suspend fun updateMetadata(
         id: Long,
@@ -85,10 +85,14 @@ interface DownloadDao {
         ranges: Boolean,
         fileName: String,
         filePath: String,
+        publicUri: String?,
         completedAt: Long?,
         speed: Long,
         error: String?
     )
+
+    @Query("UPDATE downloads SET public_uri = :uri WHERE id = :id")
+    suspend fun updatePublicUri(id: Long, uri: String?)
 
     @Query("UPDATE downloads SET status = 'PAUSED' WHERE status = 'RUNNING'")
     suspend fun pauseInterruptedDownloads()

@@ -81,9 +81,11 @@ Karena offset disimpan per segmen, jeda/restart/reboot tidak mengulang byte yang
 
 ## Penyimpanan & keamanan file
 
-- Folder: `context.getExternalFilesDir(DIRECTORY_DOWNLOADS)` → `/Android/data/com.idm.app/files/Download` (tidak butuh izin storage).
-- File sementara: `<nama>.part` di folder yang sama.
-- `FileProvider` dengan otoritas `${applicationId}.fileprovider` dan path `external-files-path name="downloads" path="Download/"` memberi izin baca sementara saat membuka file via `ACTION_VIEW`.
+- Folder kerja: `context.getExternalFilesDir(DIRECTORY_DOWNLOADS)` → `/Android/data/com.idm.app/files/Download` (tidak butuh izin storage).
+- File sementara: `<nama>.part` di folder kerja.
+- Folder publik: `Download/IDMDownloader` (`PublicStorage`). Android 10+ memakai `MediaStore.Downloads` dengan `RELATIVE_PATH` + `IS_PENDING`; Android 9 ke bawah menulis langsung dan meminta `WRITE_EXTERNAL_STORAGE`.
+- Saat unduhan selesai, file final disalin ke folder publik, file kerja dihapus, dan URI publik disimpan di kolom `public_uri` (Room versi 2, migrasi 1→2).
+- `FileProvider` dengan otoritas `${applicationId}.fileprovider` membuka file publik legacy (`external-path Download/IDMDownloader/`) maupun file staging (`external-files-path Download/`) via `ACTION_VIEW`.
 
 ---
 

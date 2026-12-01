@@ -96,9 +96,29 @@ class DownloadCoordinator(
         val item = dao.getById(id) ?: return@launch
         dao.updateStatus(id, DownloadStatus.CANCELLED, null)
         dao.deleteSegments(id)
-        files.deleteFiles(item.filePath)
+        files.deleteFiles(item.filePath, item.publicUri)
         notifier.cancel(NotificationHelper.notificationId(id))
         changed()
+    }
+
+    /**
+     * Pindahkan hasil unduhan lama ke folder Download/IDMDownloader.
+     * Dipakai untuk unduhan COMPLETED yang dibuat sebelum fitur folder publik ada.
+     */
+    suspend fun exportToPublic(id: Long): Result<Unit> {
+        val item = dao.getById(id) ?: return Result.failure(java.io.IOException("Unduhan tidak ditemukan"))
+        if (item.publicUri != null) return Result.success(Unit)
+        if (item.status != DownloadStatus.COMPLETED) {
+            return Result.failure(java.io.IOException("Unduhan belum selesai"))
+        }
+        val source = File(item.filePath)
+        if (!source.exists()) return Result.failure(java.io.IOException("File unduhan tidak ditemukan"))
+        return runCatching {
+            val exported = files.exportToPublic(source, item.fileName, item.mimeType)
+            source.delete()
+            dao.updatePublicUri(id, exported.uri.toString())
+            changed()
+        }
     }
 
     fun retry(id: Long) = scope.launch {
@@ -113,7 +133,7 @@ class DownloadCoordinator(
     fun delete(id: Long) = scope.launch {
         tasks[id]?.stopAndWait()
         val item = dao.getById(id) ?: return@launch
-        files.deleteFiles(item.filePath)
+        files.deleteFiles(item.filePath, item.publicUri)
         dao.delete(item)
         notifier.cancel(NotificationHelper.notificationId(id))
         changed()
@@ -125,7 +145,7 @@ class DownloadCoordinator(
         }
         removable.forEach {
             tasks[it.id]?.stopAndWait()
-            files.deleteFiles(it.filePath)
+            files.deleteFiles(it.filePath, it.publicUri)
             dao.delete(it)
             notifier.cancel(NotificationHelper.notificationId(it.id))
         }

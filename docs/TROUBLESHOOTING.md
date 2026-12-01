@@ -60,7 +60,12 @@ Tambah segmen menjadi 8 atau 16, kurangi jumlah unduhan bersamaan, atau matikan 
 Progres disimpan setiap ~1 detik atau 512 KB. Matikan aplikasi lewat tombol **Jeda** sebelum menutup jika ingin progres presisi.
 
 ### File tidak ditemukan di file manager
-File ada di `/Android/data/com.idm.app/files/Download/`, folder khusus aplikasi. Gunakan tombol **Buka** di aplikasi atau file manager yang bisa mengakses data Android.
+File selesai ada di folder publik `/sdcard/Download/IDMDownloader/`. Jika masih berupa file `.part` atau unduhan lama belum dipindahkan, file berada di `/Android/data/com.idm.app/files/Download/` (folder kerja aplikasi). Gunakan tombol **Pindahkan ke folder publik** pada kartu unduhan selesai, atau tombol **Buka** di aplikasi.
+
+### Gagal memindahkan ke folder publik
+- Pastikan ruang penyimpanan cukup (file disalin sementara, lalu file kerja dihapus).
+- Android 9 ke bawah: izinkan akses penyimpanan saat diminta.
+- Jika file sudah dihapus manual dari folder publik, hapus entri unduhan lalu unduh ulang.
 
 ### Status `RUNNING` setelah reboot
 Saat aplikasi dibuka atau perangkat boot, semua status `RUNNING` ditandai `PAUSED` karena job lama sudah mati. Tekan **Lanjutkan** untuk menyambung dari progres tersimpan.

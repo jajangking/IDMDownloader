@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <external-files-path name="downloads" path="Download/" />
+    <!-- Android 9 ke bawah: file diekspor langsung ke folder publik. -->
+    <external-path name="public_downloads" path="Download/IDMDownloader/" />
 </paths>

@@ -50,6 +50,12 @@
     <string name="http_warning">HTTP tidak terenkripsi. Aktifkan izin HTTP di Pengaturan.</string>
     <string name="allow_http_title">Izinkan HTTP (tidak aman)</string>
     <string name="allow_http_desc">Nonaktif secara default. Aktifkan hanya untuk sumber tepercaya.</string>
+    <string name="public_folder_title">Folder publik</string>
+    <string name="public_folder_desc">Unduhan selesai disimpan ke Download/IDMDownloader dan bisa diakses aplikasi lain.</string>
+    <string name="move_to_public">Pindahkan ke folder publik</string>
+    <string name="exported_public">File dipindahkan ke Download/IDMDownloader</string>
+    <string name="export_failed">Gagal memindahkan file: %1$s</string>
+    <string name="saved_public">Tersimpan di Download/IDMDownloader</string>
     <string name="file_not_found">File tidak ditemukan</string>
     <string name="no_app_to_open">Tidak ada aplikasi untuk membuka file ini</string>
 </resources>

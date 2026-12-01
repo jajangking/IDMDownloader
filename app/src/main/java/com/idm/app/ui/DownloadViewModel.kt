@@ -4,8 +4,12 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.idm.app.DownloadApp
+import com.idm.app.R
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 class DownloadViewModel(app: Application) : AndroidViewModel(app) {
@@ -17,6 +21,9 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _pendingShare = MutableStateFlow<String?>(null)
     val pendingShare: StateFlow<String?> = _pendingShare
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     fun submitSharedUrl(url: String) {
         _pendingShare.value = url
@@ -38,6 +45,21 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
     fun cancel(id: Long) = coordinator.cancel(id)
     fun delete(id: Long) = coordinator.delete(id)
     fun clearFinished() = coordinator.clearFinished()
+
+    fun exportToPublic(id: Long) = viewModelScope.launch {
+        coordinator.exportToPublic(id)
+            .onSuccess {
+                _messages.emit(getApplication<Application>().getString(R.string.exported_public))
+            }
+            .onFailure { error ->
+                _messages.emit(
+                    getApplication<Application>().getString(
+                        R.string.export_failed,
+                        error.message ?: error.javaClass.simpleName
+                    )
+                )
+            }
+    }
 
     fun setSegments(value: Int) {
         container.settings.setSegments(value)
