@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">IDM Downloader</string>
+    <string name="channel_name">Unduhan</string>
+    <string name="channel_description">Progres dan kontrol unduhan</string>
+    <string name="tab_active">Aktif</string>
+    <string name="tab_done">Selesai</string>
+    <string name="tab_other">Lainnya</string>
+    <string name="add_download">Tambah unduhan</string>
+    <string name="url_label">URL tautan</string>
+    <string name="name_label">Nama file (opsional)</string>
+    <string name="priority_label">Prioritas</string>
+    <string name="start">Mulai</string>
+    <string name="cancel">Batal</string>
+    <string name="pause">Jeda</string>
+    <string name="resume">Lanjutkan</string>
+    <string name="retry">Coba lagi</string>
+    <string name="delete">Hapus</string>
+    <string name="open">Buka</string>
+    <string name="empty_title">Belum ada unduhan</string>
+    <string name="empty_body">Tekan tombol + atau bagikan tautan dari browser.</string>
+    <string name="settings">Pengaturan</string>
+    <string name="segments_title">Segmen per unduhan</string>
+    <string name="concurrent_title">Unduhan bersamaan</string>
+    <string name="wifi_only_title">Unduh hanya via Wi-Fi</string>
+    <string name="notification_permission_desc">Izin notifikasi diperlukan untuk menampilkan progres unduhan.</string>
+</resources>
